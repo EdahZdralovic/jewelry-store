@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://edahzdralovic:bugojno1@localhost:5432/jewelry_shop"
+}
+
+enum TypeOfItem {
+  ring
+  wedding_ring
+  necklace
+  bracelet
+  leg_braclet
+  jewelry_set
+  chain
+  pendant
+  earrings
+  watch
+  wall_watch
+}
+
+enum Gender {
+  male
+  female
+  unisex
+}
+
+enum Role {
+  admin
+  employee
+  customer
+}
+
+enum PaymentType {
+  cash
+  card
+  express_post
+}
+
+model Shop {
+  id            Int      @id @default(autoincrement())
+  name          String
+  address       String
+  city          String
+  phoneNumber   String?
+  email         String?
+  coverPhotoUrl String?
+  instagramPage String?
+  facebookPage  String?
+  googleMaps    String?
+
+  items         JewelryItem[]
+  workingHours  WorkingHours?
+}
+
+model Brand {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  logoUrl     String?
+  createdAt   DateTime?
+  updatedAt   DateTime?
+
+  items       JewelryItem[]
+}
+
+model JewelryItem {
+  id              Int       @id @default(autoincrement())
+  name            String
+  price           Decimal
+  coverPhotoUrl   String?
+  description     String?
+  typeOfItem      TypeOfItem
+  available       Boolean   @default(true)
+  numberOfItems   Int?
+  gender          Gender?
+
+  shopId          Int
+  brandId         Int
+
+  shop            Shop      @relation(fields: [shopId], references: [id])
+  brand           Brand     @relation(fields: [brandId], references: [id])
+  images          ImageItem[]
+  orderItems      OrderItem[]
+  boughtItems     ItemBought[]
+
+  createdAt       DateTime?
+  updatedAt       DateTime?
+  deletedAt       DateTime?
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  name        String
+  surname     String
+  email       String   @unique
+  city        String?
+  address     String?
+  phoneNumber String?
+  password    String
+  role        Role
+
+  orders      Order[]
+  boughtItems ItemBought[]
+}
+
+model ImageItem {
+  id             Int     @id @default(autoincrement())
+  photoUrl       String
+  favouritePhoto Boolean @default(false)
+
+  itemId         Int
+  item           JewelryItem @relation(fields: [itemId], references: [id])
+}
+
+model WorkingHours {
+  id        Int   @id @default(autoincrement())
+  shopId    Int   @unique
+
+  workingDaysStartHour DateTime?
+  workingDaysEndHour   DateTime?
+  saturdayStartHour    DateTime?
+  saturdayEndHour      DateTime?
+  sundayStartHour      DateTime?
+  sundayEndHour        DateTime?
+
+  shop      Shop  @relation(fields: [shopId], references: [id])
+}
+
+model ItemBought {
+  id          Int          @id @default(autoincrement())
+  pricePaid   Decimal
+  paymentType PaymentType?
+
+  jewelryItemId Int
+  userId        Int
+
+  jewelryItem   JewelryItem @relation(fields: [jewelryItemId], references: [id])
+  user           User        @relation(fields: [userId], references: [id])
+
+  createdAt     DateTime?
+  updatedAt     DateTime?
+}
+
+model Order {
+  id          Int          @id @default(autoincrement())
+  totalPrice  Decimal
+  paymentType PaymentType
+  createdAt   DateTime
+  updatedAt   DateTime?
+
+  userId      Int
+  user        User         @relation(fields: [userId], references: [id])
+
+  orderItems  OrderItem[]
+}
+
+model OrderItem {
+  id            Int      @id @default(autoincrement())
+  pricePaid     Decimal
+  quantity      Int      @default(1)
+
+  orderId       Int
+  jewelryItemId Int
+
+  order         Order        @relation(fields: [orderId], references: [id])
+  jewelryItem   JewelryItem  @relation(fields: [jewelryItemId], references: [id])
+}
